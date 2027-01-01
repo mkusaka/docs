@@ -1,7 +1,7 @@
 ---
 title: "OpenCodeでCtrl+Hが効かない問題を解消する"
 date: 2026-01-20
-description: "macOSのターミナルによってはCtrl+Hがbackspaceとして認識されず文字削除できない問題を、keybinds設定で解決する"
+description: "macOSのターミナルによってはCtrl+Hがbackspaceとして認識されず文字削除できない問題を、keybinds設定で解決する（OpenCode V2のcli.json対応）"
 categories: [tips]
 tags: [opencode, tui, terminal, keybinds, macos]
 ---
@@ -9,12 +9,29 @@ tags: [opencode, tui, terminal, keybinds, macos]
 ## まとめ
 
 - Terminal.app等はCtrl+Hを`^H(0x08)`として送るが、OpenCodeのデフォルトkeybinds（`backspace,shift+backspace`）に`ctrl+h`が含まれないため文字削除できない
-- `~/.config/opencode/opencode.json`の`input_backspace`に`ctrl+h`を足せば解決
+- 現行のOpenCode V2では`~/.config/opencode/cli.json`の`input.backspace`に`ctrl+h`を足せば解決
 - iTerm2/Ghostty等はkitty keyboard protocol等の拡張で修飾情報付きで送信できるため、端末によって挙動が異なる
 
 ## 解決方法
 
-`~/.config/opencode/opencode.json`：
+OpenCode V2では、ターミナル向けの設定は`~/.config/opencode/cli.json`に書く（`$XDG_CONFIG_HOME`を設定している場合は`$XDG_CONFIG_HOME/opencode/cli.json`）。`opencode.json`の`keybinds`はV2では読まれない。
+
+`~/.config/opencode/cli.json`：
+
+```json
+{
+  "$schema": "https://opencode.ai/v2/cli.json",
+  "keybinds": {
+    "input.backspace": "backspace,shift+backspace,ctrl+h"
+  }
+}
+```
+
+`cli.json`はTUI実行中でも保存すれば再読み込みされる（再起動不要）。
+
+### V1の場合
+
+V1では`~/.config/opencode/opencode.json`の`keybinds`に`input_backspace`を書いていた。
 
 ```json
 {
@@ -25,8 +42,11 @@ tags: [opencode, tui, terminal, keybinds, macos]
 }
 ```
 
+V2へ上げる際は`cli.json`の`input.backspace`へ移す。
+
 ## ref
 
-- [OpenCode Configuration - Keybinds](https://opencode.ai/docs/configuration#keybinds)
+- [OpenCode CLI Settings](https://opencode.ai/docs/cli/config)
+- [OpenCode Keybinds](https://opencode.ai/docs/cli/keybinds)
 - [kitty keyboard protocol](https://sw.kovidgoyal.net/kitty/keyboard-protocol/)
 - [iTerm2 CSI u support](https://gitlab.com/gnachman/iterm2/-/issues/7746)

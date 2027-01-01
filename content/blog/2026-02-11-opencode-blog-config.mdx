@@ -9,6 +9,7 @@ tags: [opencode, configuration, blog]
 ## まとめ
 
 - blog用途のOpenCode設定は`opencode.json`に集約し、instructionを明示する
+- 端末系の設定（keybinds等）は`cli.json`に分離する
 - `share: "disabled"`で会話の共有を無効化しておくと安心
 
 ## 設定
@@ -23,11 +24,21 @@ tags: [opencode, configuration, blog]
     "~/.config/opencode/instructions/github.md"
   ],
   "share": "disabled",
-  "keybinds": {
-    "input_backspace": "backspace,shift+backspace,ctrl+h"
-  },
   "permission": "allow",
   "plugin": ["oh-my-opencode@latest"]
+}
+```
+
+OpenCode V2ではターミナル向けの設定は`~/.config/opencode/cli.json`に分離された。Ctrl+Hをbackspaceとして扱うkeybindsはこちらに書く：
+
+`~/.config/opencode/cli.json`：
+
+```json
+{
+  "$schema": "https://opencode.ai/v2/cli.json",
+  "keybinds": {
+    "input.backspace": "backspace,shift+backspace,ctrl+h"
+  }
 }
 ```
 
