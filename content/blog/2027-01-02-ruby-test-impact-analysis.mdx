@@ -1,0 +1,28 @@
+---
+title: "RubyでTIAをやるなら何を使うか"
+date: 2027-01-02
+description: "SimpleCovとActionViewのrenderイベントを使って、Redmineの過去の差分でテストを絞ってみた"
+categories: [tools]
+tags: [ruby, rails, simplecov, testing, ci]
+---
+
+コードの変更に影響を受けるテストだけを実行したい。RubyでTIA（Test Impact Analysis）をやるなら何が使えるか調べてみた。
+
+RSpecなら[GitLabが使っている仕組み](https://docs.gitlab.com/development/pipelines/#rspec-predictive-jobs)が参考になる。[gitlab-crystalball](https://rubygems.org/gems/gitlab-crystalball)で依存関係を記録し、[test_file_finder](https://rubygems.org/gems/test_file_finder)でテストを絞る。前者にはRailsのviewを追跡する`ActionViewStrategy`もある。
+
+## Redmineで試す
+
+RedmineはMinitestなので、[SimpleCov](https://github.com/simplecov-ruby/simplecov) 1.4.0の`track_tests`でテストごとのカバレッジを取って、`simplecov affected --base main`で差分に関係するテストを選んでみた。
+
+Rubyのメソッド変更はこれで絞れる。困ったのがERBで、試した7コミットとも全件実行になった。
+
+そこで`ActiveSupport::Notifications`で`render_template.action_view`や`render_partial.action_view`などを購読し、描画したERBのパスと実行中のテストファイルを紐づけた。たとえば[アカウント案内メールのERB](https://github.com/redmine/redmine/commit/40b9e5210bcc1251ff1f0e70a1c6d994a2415e9b)を変更すると、ユーザーのインポート処理のテストも選ばれる。
+
+[Redmine 6.0系](https://github.com/redmine/redmine/tree/33b917f19c7e520ef47cb8435007959141200cbd)に同じ7件の差分を1件ずつ当てて再計測した。
+
+- テスト件数は延べ38,672件から6,151件（84%減）
+- 実行時間は合計93分28秒から16分22秒（82%減）
+
+[Wikiのページ名変更](https://github.com/redmine/redmine/commit/870cb6c84aa2a3b57706e5e86befdd6a0dfc6409)だけは`rename.js.erb`が新規追加で、過去の描画履歴がないので全件実行に戻した。
+
+絞れた6件については、修正前のコードで失敗するテスト7件（コミット付属2件、検証用に追加した5件）をすべて拾えた。SQLiteでブラウザテストなどを除き、各1回の計測。初回の依存マップ作成（約17分）は含めていない。
